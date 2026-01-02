@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Agent - AI Voice Assistant</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎙️ Voice Agent</h1>
+            <p class="subtitle">AI-Powered Voice Assistant</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Chat Display -->
+            <div class="chat-container">
+                <div id="chatMessages" class="chat-messages">
+                    <div class="message system-message">
+                        <p>Welcome! I'm your AI voice assistant. You can type or use voice input to interact with me.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="controls-container">
+                <!-- Text Input -->
+                <div class="input-group">
+                    <input type="text" id="textInput" placeholder="Type your message here..." />
+                    <button id="sendBtn" class="btn btn-primary">Send</button>
+                </div>
+
+                <!-- Voice Controls -->
+                <div class="voice-controls">
+                    <button id="recordBtn" class="btn btn-voice">
+                        <span id="recordIcon">🎤</span>
+                        <span id="recordText">Start Recording</span>
+                    </button>
+                    <button id="resetBtn" class="btn btn-secondary">Reset Conversation</button>
+                </div>
+
+                <!-- Status Indicator -->
+                <div id="status" class="status"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Powered by Claude AI & FastAPI</p>
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
