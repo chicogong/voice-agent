@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     # Metrics
     metrics_enabled: bool = True
 
+    # Redis Configuration
+    redis_enabled: bool = True
+    redis_url: str = "redis://localhost:6379/0"
+    redis_max_connections: int = 50
+    redis_socket_keepalive: bool = True
+    redis_socket_timeout: int = 5
+
     # Security
     api_key_header: str = "X-API-Key"
     api_key: str = ""  # Optional API key for authentication

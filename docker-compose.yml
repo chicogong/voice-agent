@@ -1,6 +1,21 @@
 version: '3.8'
 
 services:
+  redis:
+    image: redis:7-alpine
+    container_name: voice-agent-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
   voice-agent:
     build: .
     container_name: voice-agent
@@ -12,10 +27,15 @@ services:
       - HOST=0.0.0.0
       - PORT=8000
       - LOG_LEVEL=INFO
+      - REDIS_ENABLED=true
+      - REDIS_URL=redis://redis:6379/0
     volumes:
       - ./backend:/app/backend
       - ./frontend:/app/frontend
       - upload-data:/tmp/voice-agent-uploads
+    depends_on:
+      redis:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health')"]
@@ -25,4 +45,5 @@ services:
       start_period: 40s
 
 volumes:
+  redis-data:
   upload-data:
