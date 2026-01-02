@@ -100,6 +100,13 @@ header h1 {
     border: 1px solid #ffeaa7;
 }
 
+.timestamp {
+    display: block;
+    font-size: 0.75em;
+    opacity: 0.6;
+    margin-top: 5px;
+}
+
 .controls-container {
     display: flex;
     flex-direction: column;

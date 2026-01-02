@@ -10,3 +10,5 @@ pydantic-settings==2.1.0
 SpeechRecognition==3.10.1
 gTTS==2.5.1
 pydub==0.25.1
+httpx==0.26.0
+aiofiles==23.2.1

@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings
 from typing import List
+import os
 
 
 class Settings(BaseSettings):
@@ -12,6 +13,8 @@ class Settings(BaseSettings):
     # Server Configuration
     host: str = "0.0.0.0"
     port: int = 8000
+    debug: bool = False
+    workers: int = 1
 
     # CORS Settings
     cors_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
@@ -20,10 +23,44 @@ class Settings(BaseSettings):
     llm_provider: str = "anthropic"
     llm_model: str = "claude-3-5-sonnet-20241022"
     max_tokens: int = 1024
+    temperature: float = 0.7
+    streaming_enabled: bool = True
 
     # TTS Configuration
     tts_provider: str = "gtts"
     tts_language: str = "en"
+    tts_cache_enabled: bool = True
+    tts_cache_ttl: int = 3600  # seconds
+
+    # Session Management
+    session_timeout_minutes: int = 30
+    max_sessions: int = 1000
+    max_messages_per_session: int = 100
+
+    # File Upload Configuration
+    max_upload_size_mb: int = 10
+    allowed_audio_formats: str = "wav,mp3,flac,ogg,m4a"
+    upload_temp_dir: str = "/tmp/voice-agent-uploads"
+
+    # Rate Limiting
+    rate_limit_enabled: bool = True
+    rate_limit_requests: int = 60  # requests per minute
+    rate_limit_burst: int = 10
+
+    # Caching
+    cache_enabled: bool = True
+    cache_ttl: int = 3600
+
+    # Logging
+    log_level: str = "INFO"
+    log_format: str = "json"  # json or text
+
+    # Metrics
+    metrics_enabled: bool = True
+
+    # Security
+    api_key_header: str = "X-API-Key"
+    api_key: str = ""  # Optional API key for authentication
 
     class Config:
         env_file = ".env"
@@ -34,5 +71,20 @@ class Settings(BaseSettings):
         """Parse CORS origins string into list."""
         return [origin.strip() for origin in self.cors_origins.split(",")]
 
+    @property
+    def allowed_audio_formats_list(self) -> List[str]:
+        """Parse allowed audio formats into list."""
+        return [fmt.strip().lower() for fmt in self.allowed_audio_formats.split(",")]
+
+    @property
+    def max_upload_size_bytes(self) -> int:
+        """Get max upload size in bytes."""
+        return self.max_upload_size_mb * 1024 * 1024
+
+    def ensure_upload_dir(self):
+        """Ensure upload directory exists."""
+        os.makedirs(self.upload_temp_dir, exist_ok=True)
+
 
 settings = Settings()
+settings.ensure_upload_dir()
