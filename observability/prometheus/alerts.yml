@@ -148,6 +148,7 @@ groups:
         annotations:
           summary: "Redis service is down"
           description: "Redis exporter cannot connect to Redis"
+          runbook: "https://github.com/chicogong/voice-agent/blob/main/docs/runbooks/redis-down.md"
           action: "Check Redis container status and network connectivity"
 
       # Application Service Down
@@ -161,6 +162,7 @@ groups:
         annotations:
           summary: "Voice Agent service is down"
           description: "Prometheus cannot scrape voice-agent metrics"
+          runbook: "https://github.com/chicogong/voice-agent/blob/main/docs/runbooks/service-down.md"
           action: "Check application container status and logs"
 
   # Resource Alerts (Optional - requires node_exporter)
@@ -221,6 +223,7 @@ groups:
         annotations:
           summary: "LLM request failure rate is high"
           description: "LLM error rate: {{ $value }} errors/sec"
+          runbook: "https://github.com/chicogong/voice-agent/blob/main/docs/runbooks/llm-failures.md"
           action: "Check LLM API key, rate limits, and provider status"
 
   # HTTP Status Code Alerts
@@ -238,6 +241,7 @@ groups:
         annotations:
           summary: "High 5xx error rate detected"
           description: "5xx rate: {{ $value }} errors/sec"
+          runbook: "https://github.com/chicogong/voice-agent/blob/main/docs/runbooks/5xx-errors.md"
           action: "Check application logs for server errors"
 
       # High 4xx Error Rate
@@ -268,6 +272,7 @@ groups:
         annotations:
           summary: "Health check is failing"
           description: "Service health endpoint is unreachable"
+          runbook: "https://github.com/chicogong/voice-agent/blob/main/docs/runbooks/health-check-failing.md"
           action: "Immediate investigation required"
 
       # Service Degradation
