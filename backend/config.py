@@ -69,6 +69,15 @@ class Settings(BaseSettings):
     api_key_header: str = "X-API-Key"
     api_key: str = ""  # Optional API key for authentication
 
+    # Observability - OpenTelemetry Tracing
+    tracing_enabled: bool = False
+    otlp_endpoint: str = "http://localhost:4317"
+    otlp_protocol: str = "grpc"  # grpc or http
+    trace_sample_rate: float = 0.1  # Sample 10% of traces by default
+    service_name: str = "voice-agent"
+    service_version: str = "2.1.0"
+    environment: str = "production"
+
     class Config:
         env_file = ".env"
         case_sensitive = False

@@ -28,15 +28,13 @@ from backend.middleware import (
     RateLimitMiddleware, SecurityHeadersMiddleware,
     ErrorHandlingMiddleware
 )
+from backend.logging_config import setup_logging, get_logger
+from backend.tracing import tracing_manager
+from backend.observability import metrics
 
-# Configure logging
-log_level = getattr(logging, settings.log_level.upper(), logging.INFO)
-logging.basicConfig(
-    level=log_level,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s' if settings.log_format == 'text'
-           else '{"time":"%(asctime)s","name":"%(name)s","level":"%(levelname)s","message":"%(message)s"}'
-)
-logger = logging.getLogger(__name__)
+# Configure structured logging for observability
+setup_logging()
+logger = get_logger(__name__)
 
 
 @asynccontextmanager
@@ -44,15 +42,29 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager."""
     logger.info("Starting Voice Agent application...")
 
+    # Initialize OpenTelemetry tracing
+    if getattr(settings, 'tracing_enabled', False):
+        tracing_manager.setup_tracing(app)
+        logger.info("OpenTelemetry tracing initialized")
+
     # Start session cleanup task
     await session_manager.start_cleanup_task()
 
-    logger.info("Application started successfully")
+    logger.info("Application started successfully",
+                service="voice-agent",
+                version="2.1.0",
+                tracing_enabled=getattr(settings, 'tracing_enabled', False))
     yield
 
     # Cleanup on shutdown
     logger.info("Shutting down application...")
     await session_manager.stop_cleanup_task()
+
+    # Shutdown tracing
+    if getattr(settings, 'tracing_enabled', False):
+        tracing_manager.shutdown()
+        logger.info("OpenTelemetry tracing shutdown")
+
     logger.info("Application shut down successfully")
 
 
@@ -60,7 +72,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Voice Agent API",
     description="AI-powered voice agent with speech recognition and synthesis",
-    version="2.0.0",
+    version="2.1.0",
     lifespan=lifespan
 )
 
@@ -91,7 +103,7 @@ async def root():
     """Root endpoint with API information."""
     return {
         "message": "Voice Agent API",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "status": "operational",
         "endpoints": {
             "/health": "GET - Health check",
@@ -144,7 +156,7 @@ async def health_check():
 
     return HealthResponse(
         status=overall_status,
-        version="2.0.0",
+        version="2.1.0",
         timestamp=datetime.utcnow(),
         services=services
     )
@@ -153,7 +165,23 @@ async def health_check():
 @app.get("/metrics")
 async def get_metrics():
     """
-    Get service metrics.
+    Prometheus metrics endpoint.
+
+    Returns:
+        Prometheus metrics in text format
+    """
+    from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST
+    )
+
+
+@app.get("/metrics/json")
+async def get_metrics_json():
+    """
+    Get service metrics in JSON format.
 
     Returns:
         Metrics from all services

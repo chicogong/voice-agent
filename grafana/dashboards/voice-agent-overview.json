@@ -1,0 +1,121 @@
+{
+  "dashboard": {
+    "title": "Voice Agent - Overview",
+    "tags": ["voice-agent", "overview"],
+    "timezone": "browser",
+    "schemaVersion": 38,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Request Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(voice_agent_http_requests_total[5m])",
+            "legendFormat": "{{method}} {{endpoint}}"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Request Latency (p95)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(voice_agent_http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "{{endpoint}}"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Active Sessions",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "voice_agent_active_sessions"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "WebSocket Connections",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 6, "y": 8},
+        "targets": [
+          {
+            "expr": "voice_agent_websocket_connections"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Error Rate",
+        "type": "graph",
+        "gridPos": {"h": 4, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "rate(voice_agent_errors_total[5m])",
+            "legendFormat": "{{type}} - {{endpoint}}"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "TTS Cache Hit Rate",
+        "type": "gauge",
+        "gridPos": {"h": 6, "w": 6, "x": 0, "y": 12},
+        "targets": [
+          {
+            "expr": "rate(voice_agent_tts_cache_hits_total[5m]) / (rate(voice_agent_tts_cache_hits_total[5m]) + rate(voice_agent_tts_cache_misses_total[5m])) * 100"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "LLM Request Duration",
+        "type": "graph",
+        "gridPos": {"h": 6, "w": 18, "x": 6, "y": 12},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(voice_agent_llm_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "p95 - {{model}}"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(voice_agent_llm_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "p50 - {{model}}"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "LLM Token Usage",
+        "type": "graph",
+        "gridPos": {"h": 6, "w": 12, "x": 0, "y": 18},
+        "targets": [
+          {
+            "expr": "rate(voice_agent_llm_tokens_total[5m])",
+            "legendFormat": "{{model}} - {{type}}"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Request Status Distribution",
+        "type": "piechart",
+        "gridPos": {"h": 6, "w": 12, "x": 12, "y": 18},
+        "targets": [
+          {
+            "expr": "sum by(status) (voice_agent_http_requests_total)",
+            "legendFormat": "{{status}}"
+          }
+        ]
+      }
+    ]
+  }
+}
