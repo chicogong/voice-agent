@@ -1,8 +1,7 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, HTTPException, Request, status
-from fastapi.responses import Response, StreamingResponse, JSONResponse
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, HTTPException, status
+from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-import logging
 import json
 import sys
 from pathlib import Path
@@ -30,7 +29,6 @@ from backend.middleware import (
 )
 from backend.logging_config import setup_logging, get_logger
 from backend.tracing import tracing_manager
-from backend.observability import metrics
 
 # Configure structured logging for observability
 setup_logging()
@@ -576,7 +574,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 "type": "error",
                 "data": str(e)
             })
-        except:
+        except Exception:
             pass
 
 

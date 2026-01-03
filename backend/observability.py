@@ -144,7 +144,7 @@ def track_llm_metrics(model: str):
                 # llm_tokens_used.labels(model=model, type="output").inc(output_tokens)
 
                 return result
-            except Exception as e:
+            except Exception:
                 status = "error"
                 raise
             finally:
