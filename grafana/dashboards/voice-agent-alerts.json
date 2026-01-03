@@ -1,0 +1,191 @@
+{
+  "dashboard": {
+    "title": "Voice Agent - Alerting Overview",
+    "tags": ["voice-agent", "alerts", "monitoring"],
+    "timezone": "browser",
+    "schemaVersion": 38,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Alert Status Overview",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "ALERTS{alertname=~\"VoiceAgent.*\"}",
+            "legendFormat": "{{alertname}} - {{state}}"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 1},
+                {"color": "red", "value": 2}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Active Alerts by Severity",
+        "type": "piechart",
+        "gridPos": {"h": 8, "w": 6, "x": 6, "y": 0},
+        "targets": [
+          {
+            "expr": "sum by (severity) (ALERTS{alertname=~\"VoiceAgent.*\", state=\"firing\"})",
+            "legendFormat": "{{severity}}"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Alert Rate (5m)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+        "targets": [
+          {
+            "expr": "rate(ALERTS{alertname=~\"VoiceAgent.*\", state=\"firing\"}[5m])",
+            "legendFormat": "{{alertname}}"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Critical Alerts",
+        "type": "table",
+        "gridPos": {"h": 6, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "ALERTS{alertname=~\"VoiceAgent.*\", severity=\"critical\", state=\"firing\"}",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "includeByName": {
+                "alertname": true,
+                "severity": true,
+                "service": true,
+                "component": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Warning Alerts",
+        "type": "table",
+        "gridPos": {"h": 6, "w": 12, "x": 12, "y": 6},
+        "targets": [
+          {
+            "expr": "ALERTS{alertname=~\"VoiceAgent.*\", severity=\"warning\", state=\"firing\"}",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "includeByName": {
+                "alertname": true,
+                "severity": true,
+                "service": true,
+                "component": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Alert Duration",
+        "type": "graph",
+        "gridPos": {"h": 6, "w": 12, "x": 0, "y": 12},
+        "targets": [
+          {
+            "expr": "time() - ALERTS_FOR{alertname=~\"VoiceAgent.*\", state=\"firing\"}",
+            "legendFormat": "{{alertname}}"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Alerts by Service",
+        "type": "stat",
+        "gridPos": {"h": 4, "w": 6, "x": 12, "y": 12},
+        "targets": [
+          {
+            "expr": "count by (service) (ALERTS{alertname=~\"VoiceAgent.*\", state=\"firing\"})",
+            "legendFormat": "{{service}}"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Alert Resolution Rate",
+        "type": "graph",
+        "gridPos": {"h": 6, "w": 12, "x": 0, "y": 18},
+        "targets": [
+          {
+            "expr": "rate(ALERTS{alertname=~\"VoiceAgent.*\", state=\"resolved\"}[5m])",
+            "legendFormat": "{{alertname}} resolved"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Alert Summary Table",
+        "type": "table",
+        "gridPos": {"h": 6, "w": 24, "x": 0, "y": 24},
+        "targets": [
+          {
+            "expr": "ALERTS{alertname=~\"VoiceAgent.*\"}",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "includeByName": {
+                "alertname": true,
+                "severity": true,
+                "service": true,
+                "component": true,
+                "state": true,
+                "value": true
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "annotations": {
+      "list": [
+        {
+          "name": "Alerts",
+          "datasource": "Prometheus",
+          "expr": "ALERTS{alertname=~\"VoiceAgent.*\"}",
+          "tagKeys": "severity,service,component",
+          "textFormat": "{{alertname}} - {{state}}",
+          "iconColor": "red"
+        }
+      ]
+    }
+  }
+}

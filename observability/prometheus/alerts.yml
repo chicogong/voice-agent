@@ -1,0 +1,288 @@
+groups:
+  # Voice Agent Application Alerts
+  - name: voice_agent_app_alerts
+    interval: 30s
+    rules:
+      # High Error Rate Alert
+      - alert: VoiceAgentHighErrorRate
+        expr: rate(voice_agent_errors_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          service: voice-agent
+          component: application
+        annotations:
+          summary: "Voice Agent high error rate detected"
+          description: "Error rate is {{ $value }} errors/sec (threshold: 0.1)"
+          runbook: "https://github.com/chicogong/voice-agent/blob/main/docs/runbooks/error-rate.md"
+          dashboard: "http://localhost:3000/d/voice-agent/voice-agent-overview"
+
+      # High Latency Alert
+      - alert: VoiceAgentHighLatency
+        expr: histogram_quantile(0.95, rate(voice_agent_http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+          service: voice-agent
+          component: application
+        annotations:
+          summary: "Voice Agent P95 latency is high"
+          description: "P95 latency is {{ $value }}s (threshold: 2s)"
+          action: "Check downstream services and resource utilization"
+
+      # Low Request Rate (Anomaly Detection)
+      - alert: VoiceAgentLowRequestRate
+        expr: rate(voice_agent_http_requests_total[5m]) < 0.5
+        for: 10m
+        labels:
+          severity: warning
+          service: voice-agent
+          component: application
+        annotations:
+          summary: "Voice Agent request rate is unusually low"
+          description: "Current rate: {{ $value }} req/sec (expected: > 0.5)"
+          action: "Verify service health and network connectivity"
+
+      # High LLM Token Usage
+      - alert: VoiceAgentHighTokenUsage
+        expr: rate(voice_agent_llm_tokens_total[5m]) > 1000
+        for: 10m
+        labels:
+          severity: info
+          service: voice-agent
+          component: llm
+        annotations:
+          summary: "High LLM token usage detected"
+          description: "Token rate: {{ $value }} tokens/sec"
+          action: "Review conversation patterns and optimize prompts"
+
+      # WebSocket Connection Spike
+      - alert: VoiceAgentWebSocketSpike
+        expr: voice_agent_websocket_connections > 100
+        for: 5m
+        labels:
+          severity: warning
+          service: voice-agent
+          component: websocket
+        annotations:
+          summary: "Unusual WebSocket connection spike"
+          description: "Active connections: {{ $value }} (threshold: 100)"
+          action: "Check for legitimate traffic spike or potential abuse"
+
+  # Cache Performance Alerts
+  - name: voice_agent_cache_alerts
+    interval: 30s
+    rules:
+      # Low Cache Hit Rate
+      - alert: VoiceAgentLowCacheHitRate
+        expr: |
+          (
+            rate(voice_agent_tts_cache_hits_total[5m]) /
+            (rate(voice_agent_tts_cache_hits_total[5m]) + rate(voice_agent_tts_cache_misses_total[5m]))
+          ) < 0.5
+        for: 10m
+        labels:
+          severity: warning
+          service: voice-agent
+          component: cache
+        annotations:
+          summary: "TTS cache hit rate is below 50%"
+          description: "Current hit rate: {{ $value | humanizePercentage }}"
+          action: "Review cache configuration and TTL settings"
+
+      # Cache Miss Rate Spike
+      - alert: VoiceAgentCacheMissSpike
+        expr: rate(voice_agent_tts_cache_misses_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: info
+          service: voice-agent
+          component: cache
+        annotations:
+          summary: "High cache miss rate detected"
+          description: "Miss rate: {{ $value }} misses/sec"
+          action: "Monitor for cache warming or configuration issues"
+
+  # Session Management Alerts
+  - name: voice_agent_session_alerts
+    interval: 30s
+    rules:
+      # High Active Sessions
+      - alert: VoiceAgentHighActiveSessions
+        expr: voice_agent_active_sessions > 500
+        for: 5m
+        labels:
+          severity: warning
+          service: voice-agent
+          component: session
+        annotations:
+          summary: "High number of active sessions"
+          description: "Active sessions: {{ $value }} (threshold: 500)"
+          action: "Monitor resource usage and consider scaling"
+
+      # Session Cleanup Issues
+      - alert: VoiceAgentSessionCleanupStalled
+        expr: increase(voice_agent_session_cleanup_total[10m]) == 0
+        for: 15m
+        labels:
+          severity: warning
+          service: voice-agent
+          component: session
+        annotations:
+          summary: "Session cleanup may be stalled"
+          description: "No sessions cleaned in last 10 minutes"
+          action: "Check session manager logs and Redis connectivity"
+
+  # Infrastructure Alerts
+  - name: voice_agent_infrastructure_alerts
+    interval: 30s
+    rules:
+      # Redis Connection Issues
+      - alert: VoiceAgentRedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+          component: infrastructure
+        annotations:
+          summary: "Redis service is down"
+          description: "Redis exporter cannot connect to Redis"
+          action: "Check Redis container status and network connectivity"
+
+      # Application Service Down
+      - alert: VoiceAgentServiceDown
+        expr: up{job="voice-agent"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: voice-agent
+          component: infrastructure
+        annotations:
+          summary: "Voice Agent service is down"
+          description: "Prometheus cannot scrape voice-agent metrics"
+          action: "Check application container status and logs"
+
+  # Resource Alerts (Optional - requires node_exporter)
+  - name: voice_agent_resource_alerts
+    interval: 30s
+    rules:
+      # High Memory Usage (if node_exporter is added)
+      - alert: VoiceAgentHighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: infrastructure
+          component: resources
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage: {{ $value }}%"
+          action: "Monitor and consider scaling resources"
+
+      # High CPU Usage (if node_exporter is added)
+      - alert: VoiceAgentHighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: infrastructure
+          component: resources
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage: {{ $value }}%"
+          action: "Monitor and consider scaling resources"
+
+  # LLM Service Alerts
+  - name: voice_agent_llm_alerts
+    interval: 30s
+    rules:
+      # High LLM Request Duration
+      - alert: VoiceAgentLLMHighLatency
+        expr: histogram_quantile(0.95, rate(voice_agent_llm_request_duration_seconds_bucket[5m])) > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: voice-agent
+          component: llm
+        annotations:
+          summary: "LLM service is responding slowly"
+          description: "P95 LLM latency: {{ $value }}s (threshold: 5s)"
+          action: "Check LLM provider status and network latency"
+
+      # LLM Request Failures
+      - alert: VoiceAgentLLMRequestFailures
+        expr: rate(voice_agent_llm_errors_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: voice-agent
+          component: llm
+        annotations:
+          summary: "LLM request failure rate is high"
+          description: "LLM error rate: {{ $value }} errors/sec"
+          action: "Check LLM API key, rate limits, and provider status"
+
+  # HTTP Status Code Alerts
+  - name: voice_agent_http_alerts
+    interval: 30s
+    rules:
+      # High 5xx Error Rate
+      - alert: VoiceAgentHigh5xxRate
+        expr: rate(voice_agent_http_requests_total{status=~"5.."}[5m]) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+          service: voice-agent
+          component: http
+        annotations:
+          summary: "High 5xx error rate detected"
+          description: "5xx rate: {{ $value }} errors/sec"
+          action: "Check application logs for server errors"
+
+      # High 4xx Error Rate
+      - alert: VoiceAgentHigh4xxRate
+        expr: rate(voice_agent_http_requests_total{status=~"4.."}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: voice-agent
+          component: http
+        annotations:
+          summary: "High 4xx error rate detected"
+          description: "4xx rate: {{ $value }} errors/sec"
+          action: "Review client requests and validation"
+
+  # System Health Alerts
+  - name: voice_agent_health_alerts
+    interval: 30s
+    rules:
+      # Health Check Failures
+      - alert: VoiceAgentHealthCheckFailing
+        expr: up{job="voice-agent"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: voice-agent
+          component: health
+        annotations:
+          summary: "Health check is failing"
+          description: "Service health endpoint is unreachable"
+          action: "Immediate investigation required"
+
+      # Service Degradation
+      - alert: VoiceAgentServiceDegraded
+        expr: |
+          (
+            rate(voice_agent_http_requests_total{status=~"5.."}[5m]) /
+            rate(voice_agent_http_requests_total[5m])
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: voice-agent
+          component: health
+        annotations:
+          summary: "Service degradation detected"
+          description: "5xx ratio: {{ $value | humanizePercentage }}"
+          action: "Monitor and investigate root cause"

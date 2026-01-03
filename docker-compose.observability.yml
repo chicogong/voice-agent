@@ -63,7 +63,28 @@ services:
       - '--storage.tsdb.retention.time=30d'
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml
       - prometheus-data:/prometheus
+    networks:
+      - voice-agent-network
+    restart: unless-stopped
+
+  # ========================================
+  # Alerting Stack (Alertmanager)
+  # ========================================
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: voice-agent-alertmanager
+    ports:
+      - "9093:9093"
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=http://localhost:9093'
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      - alertmanager-data:/alertmanager
     networks:
       - voice-agent-network
     restart: unless-stopped
@@ -236,3 +257,4 @@ volumes:
   tempo-data:
   jaeger-data:
   elasticsearch-data:
+  alertmanager-data:
